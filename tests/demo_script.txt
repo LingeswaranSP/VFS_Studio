@@ -1,0 +1,55 @@
+# ======================================================================
+# OS Project Demonstration: Virtual File System & Allocation Methods
+# ======================================================================
+
+# 1. Inspect clean formatted disk
+df
+map
+
+# 2. Basic File Management (Create, Write, Append, Read, Stat)
+touch /readme.txt
+write /readme.txt "Welcome to the Operating Systems Virtual File System!"
+append /readme.txt " Built with Inode architecture and Block-level storage."
+cat /readme.txt
+stat /readme.txt
+
+# 3. Hierarchical Directory Structure & Tree
+mkdir /system
+mkdir /users
+mkdir /users/alice
+mkdir /users/alice/documents
+mkdir /users/alice/code
+
+write /users/alice/documents/report.txt "Operating Systems Final Project Report"
+write /users/alice/code/main.c "int main() { return 0; }"
+
+# 4. View directory tree
+tree /
+
+# 5. Directory Navigation (cd, pwd, ls)
+cd /users/alice
+pwd
+ls -l
+cd documents
+pwd
+ls -l
+cat report.txt
+cd /
+
+# 6. File Copy and Move operations
+cp /readme.txt /users/alice/readme_backup.txt
+mv /users/alice/readme_backup.txt /users/alice/readme_renamed.txt
+ls -l /users/alice
+
+# 7. File Allocation Methods Simulation (Contiguous, Linked, Indexed)
+alloc-demo
+alloc-compare
+alloc-theory
+
+# 8. Check Disk Usage & ASCII Block Map after operations
+df
+map
+stats
+
+# Exit demonstration
+exit

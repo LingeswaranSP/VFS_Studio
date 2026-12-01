@@ -1,0 +1,32 @@
+# Compiled binaries & build artifacts
+bin/
+*.exe
+*.res
+*.o
+*.obj
+
+# Virtual disk image & logs
+fs_disk.bin
+*.log
+
+# Python cache & environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS, Editor & Office temp files
+desktop.ini
+Thumbs.db
+.DS_Store
+~$*
+.vscode/
+
+# Study / viva guides & presentation generator scripts
+*.pdf
+vfs_guide.html
+vfs_simple_guide.html
+generate_pdf_guide.py
+generate_simple_pdf.py
+create_presentation.py

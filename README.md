@@ -1,6 +1,84 @@
-# Virtual File System (VFS) Implementation & Allocation Methods
+# VFS Studio
 
-An Operating Systems project implementing a Unix-style Hierarchical Inode File System with a native Windows Desktop GUI and interactive C engine.
+VFS Studio is a Windows-based operating systems project for exploring how a Unix-style file system stores files. Its C engine creates and mounts a disk image, manages inodes and free blocks, and supports hierarchical directories. Use the interactive shell, desktop app, or local browser interface to inspect the file system.
+
+The disk image uses inode-based allocation. Separate shell demos compare contiguous, linked, and indexed allocation.
+
+[Quickstart](#quickstart-on-windows) · [Shell commands](#interactive-shell-commands) · [Tests](#automated-test-suite)
+
+## Quickstart on Windows
+
+Install a Windows GCC toolchain such as MinGW-w64 and make sure `gcc` is on `PATH`. The build also uses `windres` when available to embed the launcher icon. The desktop and browser interfaces also need Python 3 on `PATH`.
+
+Open Command Prompt and run the following commands.
+
+```cmd
+git clone https://github.com/LingeswaranSP/VFS_Studio.git
+cd VFS_Studio
+build.bat
+```
+
+### Interactive shell
+
+```cmd
+bin\vfs.exe
+```
+
+The shell creates `fs_disk.bin` on first run and mounts it automatically on subsequent runs. These commands create a directory and a file, show their metadata, and inspect disk usage.
+
+```text
+mkdir /notes
+touch /notes/hello.txt
+write /notes/hello.txt "Hello from VFS Studio"
+cat /notes/hello.txt
+stat /notes/hello.txt
+tree /
+df
+exit
+```
+
+From the repository root, `build.bat test` builds and runs the automated tests. `build.bat demo` runs the [demo script](tests/demo_script.txt) on the current `fs_disk.bin`. Use a fresh checkout or a separate working directory with its own disk image for a clean demo.
+
+### Desktop app
+
+Install the Python dependencies and launch the app from the repository root.
+
+```cmd
+python -m pip install fastapi uvicorn pywebview
+VFS_Studio.exe
+```
+
+`build.bat` generates `VFS_Studio.exe`. If the launcher fails to build or you installed the dependencies in a virtual environment, run `python desktop_app.py` with the Python interpreter that has the dependencies installed.
+
+### Browser interface
+
+```cmd
+python -m pip install fastapi uvicorn
+run_ui.bat
+```
+
+The server binds to [localhost:8000](http://localhost:8000). Reformatting resets the contents of the virtual disk.
+
+## 🖥️ Windows Desktop GUI Features
+
+1. **Native Windows Styling**:
+   - Dark theme inspired by Windows 11 Fluent Design with system typography (`Segoe UI Variable` and `Cascadia Code`).
+   - 100% self-contained with offline embedded SVG icons.
+
+2. **File Explorer**:
+   - Left sidebar with expandable folder hierarchy.
+   - Breadcrumb navigation and parent directory jump.
+   - Live search filter for instant matching.
+   - File actions: Create, Rename, Delete, and Text Editor modal.
+   - **Drag & Drop Host File Import**: Drag files from Windows Explorer directly into the VFS window.
+
+3. **Integrated Shell Bar**:
+   - Shell command input at the bottom to execute engine commands directly (`ls`, `df`, `tree`, `cat`, `alloc-demo`, `alloc-compare`).
+   - Collapsible command output drawer.
+
+4. **Disk Management**:
+   - Real-time disk capacity, used bytes, and percentage usage in status bar.
+   - One-click disk reformatting.
 
 ---
 
@@ -27,7 +105,7 @@ An Operating Systems project implementing a Unix-style Hierarchical Inode File S
 
 ## 🧱 Disk Architecture & Layout
 
-The simulated virtual disk uses a fixed sector size of **512 bytes**. For a default 1 MB disk (2048 blocks):
+The simulated virtual disk uses a fixed sector size of **512 bytes**. The default 1 MiB disk image contains 2,048 blocks.
 
 ```
 +---------------+---------------+---------------+-----------------------+-----------------------------+
@@ -52,68 +130,18 @@ Contains disk geometry, magic number (`0x56465331`), total blocks, free block co
   - `permissions`: 16-bit Unix mode (e.g. `0644`, `0755`)
   - `size`: file size in bytes
   - `blocks_count`: number of disk blocks allocated
-  - `direct_blocks[8]`: 8 direct block pointers ($8 \times 512 = 4\text{ KB}$)
-  - `indirect_block`: 1 single indirect pointer ($128 \times 512 = 64\text{ KB}$)
+  - `direct_blocks[8]`: eight direct pointers covering the first 4 KiB of file data
+  - `indirect_block`: one pointer to a block that holds 128 data block pointers (64 KiB of file data)
   - `created_at` & `modified_at`: Unix timestamps
+
+The 136 data block pointers allow up to **68 KiB per file**, subject to available space.
 
 ### 4. Data Blocks (Block 19 onwards)
 - Stores file payloads and directory entry tables (`DirectoryEntry` = 32 bytes, 16 entries per block).
 
 ---
 
-## 🚀 Quick Start & How to Run (Windows)
-
-### 1. Standalone Native Windows Desktop Application
-You can run VFS Studio as a dedicated native Windows Desktop application (no browser tabs, zero console window flashing):
-- **Executable**: Double-click **`VFS_Studio.exe`** directly from File Explorer.
-- **Desktop Shortcut**: Run `powershell -ExecutionPolicy Bypass -File create_desktop_shortcut.ps1` to place a shortcut on your Windows Desktop.
-- **Command Line**:
-  ```cmd
-  VFS_Studio.exe
-  ```
-
-### 2. Run in Default Web Browser
-To run as a local web server and launch your default browser:
-```cmd
-run_ui.bat
-```
-*(Starts the server and automatically opens `http://localhost:8000`)*
-
-### 3. Interactive C Shell (Terminal)
-Using the included `build.bat` on Windows:
-```cmd
-build.bat          # Compile all executables
-build.bat test     # Run automated test suite
-build.bat demo     # Run automated demo script
-bin\vfs.exe        # Launch interactive C shell
-```
-
----
-
-## 🖥️ Windows Desktop GUI Features
-
-1. **Native Windows Styling**:
-   - Dark theme inspired by Windows 11 Fluent Design with system typography (`Segoe UI Variable` and `Cascadia Code`).
-   - 100% self-contained with offline embedded SVG icons.
-
-2. **File Explorer**:
-   - Left sidebar with expandable folder hierarchy.
-   - Breadcrumb navigation and parent directory jump.
-   - Live search filter for instant matching.
-   - File actions: Create, Rename, Delete, and Text Editor modal.
-   - **Drag & Drop Host File Import**: Drag files from Windows Explorer directly into the VFS window.
-
-3. **Integrated Shell Bar**:
-   - Shell command input at the bottom to execute engine commands directly (`ls`, `df`, `tree`, `cat`, `alloc-demo`, `alloc-compare`).
-   - Collapsible command output drawer.
-
-4. **Disk Management**:
-   - Real-time disk capacity, used bytes, and percentage usage in status bar.
-   - One-click disk reformatting.
-
----
-
-## 💻 Interactive Shell Commands
+## Interactive shell commands
 
 | Category | Command | Description |
 |---|---|---|
@@ -149,22 +177,24 @@ bin\vfs.exe        # Launch interactive C shell
 
 ---
 
-## 📊 File Allocation Methods Comparison
+## File allocation methods comparison
 
-| Feature | Contiguous Allocation | Linked Allocation (FAT) | Indexed Allocation (Unix Inode) |
+The simulator uses simplified layouts to illustrate the trade-offs between allocation methods.
+
+| Feature | Contiguous Allocation | Linked Allocation (FAT) | Indexed allocation |
 |---|---|---|---|
 | **Block Storage** | Sequential, adjacent blocks | Chained list via next pointers | Index block with pointer table |
 | **Directory Entry** | `[Start Block, Length]` | `[Start Block, End Block]` | `[Inode / Index Block #]` |
-| **Random Access** | $O(1)$ (Address = Start + $k$) | $O(N)$ (Traverse $k$ pointers) | $O(1)$ (Index array lookup) |
-| **Sequential Access** | Optimal (Zero seek latency) | Fast | Fast |
+| **Random Access** | $O(1)$ (Address = Start + $k$) | $O(k)$ to reach block $k$ | $O(1)$ (Index array lookup) |
+| **Sequential access** | Adjacent blocks favor sequential reads | Follow the chain one block at a time | Read blocks in pointer order |
 | **External Fragmentation** | **High** (Creates unusable holes) | **None (0%)** | **None (0%)** |
 | **Internal Fragmentation** | In last block only | In last block only | In last block only |
 | **Dynamic File Growth** | Difficult (Requires relocation/compaction) | Very Easy (Append any free block) | Easy (Direct & Indirect pointers) |
-| **Pointer Overhead** | 0 bytes | 4 bytes per block | 1 Index Block per file |
+| **Pointer overhead** | Start block and length | One table entry per block | One index block per file in the simulator |
 
 ---
 
-## 🧪 Automated Test Suite
+## Automated test suite
 
 Run `build.bat test`. The test suite validates:
 1. `test_disk_layer`: Low-level block read/write and boundary checks.
